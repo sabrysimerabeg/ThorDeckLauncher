@@ -14,7 +14,11 @@ import rikka.shizuku.SystemServiceHelper
 import java.lang.reflect.Method
 import java.util.concurrent.Executors
 
-/** Injecte des KeyEvent / MotionEvent dans le système via Shizuku (sans voler le focus). */
+/**
+ * Injection de vraies entrées (KeyEvent / MotionEvent joystick) via Shizuku :
+ * l'appli emprunte les droits "shell" accordés explicitement par l'utilisateur (ADB sans fil).
+ * Sans Shizuku, Android interdit à une appli normale d'injecter dans une autre.
+ */
 object InputInjector {
     private const val TAG = "ThorDeck"
     private val exec = Executors.newSingleThreadExecutor()
@@ -32,16 +36,13 @@ object InputInjector {
             injectMethod = Class.forName("android.hardware.input.IInputManager")
                 .getMethod("injectInputEvent", InputEvent::class.java, Int::class.javaPrimitiveType)
             true
-        } catch (t: Throwable) {
-            Log.e(TAG, "init injector", t); false
-        }
+        } catch (t: Throwable) { Log.e(TAG, "init injector", t); false }
     }
 
     private fun send(e: InputEvent) {
         exec.execute {
-            if (ensure()) try {
-                injectMethod!!.invoke(inputManager, e, 0) // 0 = mode ASYNC
-            } catch (t: Throwable) { Log.e(TAG, "inject", t) }
+            if (ensure()) try { injectMethod!!.invoke(inputManager, e, 0) }
+            catch (t: Throwable) { Log.e(TAG, "inject", t) }
         }
     }
 
@@ -55,9 +56,7 @@ object InputInjector {
         val o = if (right) 2 else 0
         axes[o] = x; axes[o + 1] = y
         val now = SystemClock.uptimeMillis()
-        val p = arrayOf(MotionEvent.PointerProperties().apply {
-            id = 0; toolType = MotionEvent.TOOL_TYPE_UNKNOWN
-        })
+        val p = arrayOf(MotionEvent.PointerProperties().apply { id = 0; toolType = MotionEvent.TOOL_TYPE_UNKNOWN })
         val c = arrayOf(MotionEvent.PointerCoords().apply {
             setAxisValue(MotionEvent.AXIS_X, axes[0]); setAxisValue(MotionEvent.AXIS_Y, axes[1])
             setAxisValue(MotionEvent.AXIS_Z, axes[2]); setAxisValue(MotionEvent.AXIS_RZ, axes[3])

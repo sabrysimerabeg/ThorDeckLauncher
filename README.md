@@ -1,30 +1,3 @@
-name: Build APK
-on:
-  push:
-    branches: [main, master]
-  workflow_dispatch:
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Ranger les fichiers
-        run: |
-          rm -f MainActivity.kt
-          mkdir -p app/src/main/java/com/thordeck app/src/main/res/values
-          mv app-build.gradle.kts app/build.gradle.kts
-          mv AndroidManifest.xml app/src/main/
-          mv strings.xml themes.xml app/src/main/res/values/
-          mv *.kt app/src/main/java/com/thordeck/
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 17
-      - uses: gradle/actions/setup-gradle@v3
-        with:
-          gradle-version: 8.7
-      - run: gradle assembleDebug --no-daemon
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ThorDeck-Launcher-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+# ThorDeck Launcher (version "téléphone")
+Tous les fichiers sont à plat à la racine : le workflow GitHub Actions (.github/workflows/build.yml)
+les range dans la bonne arborescence avant de compiler. Voir ThorDeck Launcher pour les détails.
